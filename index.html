@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Speech Recognition System | Saurish</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f5f7fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 2rem;
+    }
+
+    .logo {
+      background: #2563eb;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      letter-spacing: .6px;
+    }
+
+    .header-text h1 { font-size: 20px; font-weight: 600; color: #1a1a2e; }
+    .header-text p { font-size: 13px; color: #6b7280; margin-top: 2px; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      margin-bottom: 1rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab {
+      padding: 7px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #6b7280;
+      transition: all .15s;
+    }
+
+    .tab.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* MIC */
+    .mic-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.5rem 0;
+    }
+
+    .mic-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      position: relative;
+    }
+
+    .mic-btn:hover { background: #1d4ed8; transform: scale(1.05); }
+    .mic-btn.recording { background: #dc2626; animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(220,38,38,0); }
+    }
+
+    .mic-icon { width: 32px; height: 32px; fill: #fff; }
+
+    .mic-status {
+      font-size: 13px;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    .mic-status.recording { color: #dc2626; font-weight: 500; }
+
+    .duration-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .duration-row input {
+      width: 60px;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #f9fafb;
+    }
+
+    /* FILE */
+    .drop-zone {
+      border: 2px dashed #d1d5db;
+      border-radius: 10px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .drop-zone input[type=file] { display: none; }
+
+    .file-name {
+      font-size: 13px;
+      color: #2563eb;
+      margin-top: .75rem;
+      font-weight: 500;
+    }
+
+    .transcribe-btn {
+      width: 100%;
+      margin-top: 1rem;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .transcribe-btn:hover { background: #1d4ed8; }
+    .transcribe-btn:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    /* OUTPUT */
+    .output-card { display: none; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat { background: #f5f7fa; border-radius: 8px; padding: .85rem 1rem; }
+    .stat-lbl { font-size: 11px; color: #9ca3af; margin-bottom: 4px; }
+    .stat-val { font-size: 18px; font-weight: 600; color: #1a1a2e; }
+
+    .transcript-box {
+      font-size: 15px;
+      line-height: 1.85;
+      color: #1a1a2e;
+      background: #eff6ff;
+      border-left: 3px solid #2563eb;
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      min-height: 60px;
+    }
+
+    .copy-btn {
+      margin-top: .75rem;
+      padding: 6px 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 12px;
+      background: transparent;
+      cursor: pointer;
+      color: #6b7280;
+      transition: all .15s;
+    }
+
+    .copy-btn:hover { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+
+    .error-msg { color: #dc2626; font-size: 13px; margin-top: .5rem; display: none; }
+
+    .note {
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: .85rem 1rem;
+      font-size: 12px;
+      color: #92400e;
+      margin-bottom: 1.25rem;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <span class="logo">SAURISH</span>
+    <div class="header-text">
+      <h1>Speech Recognition System</h1>
+      <p>Speech-to-text using Web Speech API &amp; pre-trained models</p>
+    </div>
+  </header>
+
+  <div class="note">
+    This web UI uses the browser's built-in Web Speech API. For the full Python version with file support, run <strong>speech_recognizer.py</strong>.
+  </div>
+
+  <div class="card">
+    <div class="card-label">Input Mode</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('mic')">Microphone</button>
+      <button class="tab" onclick="switchTab('file')">Audio File</button>
+    </div>
+
+    <!-- MIC TAB -->
+    <div class="tab-content active" id="tab-mic">
+      <div class="mic-area">
+        <div class="duration-row">
+          <label>Duration (seconds):</label>
+          <input type="number" id="duration" value="7" min="1" max="30">
+        </div>
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+          <svg class="mic-icon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zm-1 3a1 1 0 0 1 2 0v8a1 1 0 0 1-2 0V4zM7 11a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V20h3v2H8v-2h3v-2.07A7 7 0 0 1 5 11h2z"/></svg>
+        </button>
+        <div class="mic-status" id="micStatus">Click the mic to start recording</div>
+      </div>
+    </div>
+
+    <!-- FILE TAB -->
+    <div class="tab-content" id="tab-file">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+        <input type="file" id="fileInput" accept="audio/*" onchange="fileSelected(event)">
+        <div>Drop an audio file here or click to browse</div>
+        <div style="font-size:12px;margin-top:6px">Supports .wav, .mp3, .ogg, .webm</div>
+      </div>
+      <div class="file-name" id="fileName"></div>
+      <button class="transcribe-btn" id="transcribeBtn" onclick="transcribeFile()" disabled>Transcribe File &rarr;</button>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div class="card output-card" id="outputCard">
+    <div class="card-label">Results</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-lbl">Words</div><div class="stat-val" id="statWords">—</div></div>
+      <div class="stat"><div class="stat-lbl">Characters</div><div class="stat-val" id="statChars">—</div></div>
+      <div class="stat"><div class="stat-lbl">Source</div><div class="stat-val" id="statSource">—</div></div>
+    </div>
+    <div class="transcript-box" id="transcriptOut"></div>
+    <button class="copy-btn" onclick="copyText()">Copy transcript</button>
+  </div>
+
+  <footer>Built by Saurish &mdash; Speech Recognition System &mdash; Internship Task 2</footer>
+</div>
+
+<script>
+  let recognition = null;
+  let isRecording = false;
+  let selectedFile = null;
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i === 0 && tab === 'mic') || (i === 1 && tab === 'file')));
+    document.getElementById('tab-mic').classList.toggle('active', tab === 'mic');
+    document.getElementById('tab-file').classList.toggle('active', tab === 'file');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 4000);
+  }
+
+  function showResult(text, source) {
+    if (!text) { showError('Could not understand the audio. Try again.'); return; }
+    document.getElementById('statWords').textContent = text.trim().split(/\s+/).length;
+    document.getElementById('statChars').textContent = text.length;
+    document.getElementById('statSource').textContent = source;
+    document.getElementById('transcriptOut').textContent = text;
+    document.getElementById('outputCard').style.display = 'block';
+  }
+
+  function toggleMic() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      showError('Your browser does not support speech recognition. Use Chrome.');
+      return;
+    }
+    if (isRecording) { stopMic(); return; }
+    startMic();
+  }
+
+  function startMic() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isRecording = true;
+      document.getElementById('micBtn').classList.add('recording');
+      document.getElementById('micStatus').textContent = 'Recording... Click to stop';
+      document.getElementById('micStatus').classList.add('recording');
+    };
+
+    recognition.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      showResult(text, 'Microphone');
+    };
+
+    recognition.onerror = (e) => { showError('Error: ' + e.error); stopMic(); };
+    recognition.onend = () => stopMic();
+    recognition.start();
+  }
+
+  function stopMic() {
+    isRecording = false;
+    if (recognition) recognition.stop();
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micStatus').textContent = 'Click the mic to start recording';
+    document.getElementById('micStatus').classList.remove('recording');
+  }
+
+  function dragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('dragover'); }
+  function dragLeave() { document.getElementById('dropZone').classList.remove('dragover'); }
+
+  function dropFile(e) {
+    e.preventDefault();
+    dragLeave();
+    const file = e.dataTransfer.files[0];
+    if (file) setFile(file);
+  }
+
+  function fileSelected(e) { if (e.target.files[0]) setFile(e.target.files[0]); }
+
+  function setFile(file) {
+    selectedFile = file;
+    document.getElementById('fileName').textContent = '📎 ' + file.name;
+    document.getElementById('transcribeBtn').disabled = false;
+  }
+
+  function transcribeFile() {
+    if (!selectedFile) return;
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      showError('Your browser does not support speech recognition. Use Chrome.');
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    const audio = new Audio(url);
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = new SpeechRecognition();
+    r.lang = 'en-US';
+    r.interimResults = false;
+    r.onresult = (e) => showResult(e.results[0][0].transcript, selectedFile.name);
+    r.onerror = (e) => showError('Could not transcribe file: ' + e.error);
+    audio.play();
+    r.start();
+    document.getElementById('transcribeBtn').textContent = 'Transcribing...';
+    document.getElementById('transcribeBtn').disabled = true;
+    setTimeout(() => {
+      document.getElementById('transcribeBtn').textContent = 'Transcribe File →';
+      document.getElementById('transcribeBtn').disabled = false;
+    }, 8000);
+  }
+
+  function copyText() {
+    const text = document.getElementById('transcriptOut').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy transcript', 2000);
+    });
+  }
+</script>
+</body>
+</html>
